@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Effling Kids - Parents Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body { font-family:'Comic Sans MS', cursive, sans-serif; margin:0; background:#fff7e6; color:#333; }
+header { background:#ff6f61; color:white; padding:1rem; text-align:center; border-bottom:5px solid #ffb347; }
+.container { display:flex; flex-wrap:wrap; padding:2rem; gap:2rem; justify-content:center; }
+.card { background:white; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,0.1); padding:1.5rem; width:350px; min-height:150px; }
+.summary-card { background:#ffb347; color:white; text-align:center; }
+h2 { margin-top:0; font-size:1.3rem; color:#ff6f61; }
+ul { padding-left:1rem; }
+table { width:100%; border-collapse:collapse; margin-top:1rem; }
+th, td { padding:0.5rem; text-align:left; border-bottom:1px solid #ddd; }
+th { background-color:#ffe0b2; }
+canvas { margin-top:1rem; }
+.stat { font-size:2rem; font-weight:bold; margin:0.5rem 0; }
+@media (max-width:768px){ .container{ flex-direction:column; align-items:center; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Effling Kids - Parents Dashboard</h1>
+</header>
+
+<div class="container">
+  <div class="card summary-card">
+    <h2>Monthly Summary 📊</h2>
+    <div class="stat" id="avgAttendance">88%</div>
+    <p>Average Attendance</p>
+    <div class="stat" id="avgGrade">82%</div>
+    <p>Average Grade</p>
+  </div>
+
+  <div class="card">
+    <h2>Attendance Trend 🌟</h2>
+    <canvas id="attendanceChart"></canvas>
+  </div>
+
+  <div class="card">
+    <h2>Grades Per Subject 🏆</h2>
+    <canvas id="gradesChart"></canvas>
+  </div>
+
+  <div class="card">
+    <h2>Notifications 📢</h2>
+    <ul id="notifications"><li>Loading...</li></ul>
+  </div>
+
+  <div class="card" style="width:100%;">
+    <h2>Recent Scores 📝</h2>
+    <table>
+      <thead>
+        <tr><th>Subject</th><th>Score</th><th>Max Score</th></tr>
+      </thead>
+      <tbody id="recentScores"><tr><td colspan="3">Loading...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+function getColor(value) {
+  if (value >= 90) return 'rgba(76,175,80,0.8)';
+  if (value >= 70) return 'rgba(255,165,0,0.8)';
+  return 'rgba(255,99,132,0.8)';
+}
+function getLabel(value) {
+  if (value >= 90) return 'Excellent';
+  if (value >= 70) return 'Good';
+  return 'Needs Improvement';
+}
+
+// Demo data fallback
+const demoData = {
+  avgAttendance: 88,
+  avgGrade: 82,
+  attendanceHistory: [92,85,88,70,95,80,86],
+  gradesPerSubject:[
+    {subject:"Math", score:92, maxScore:100},
+    {subject:"English", score:78, maxScore:100},
+    {subject:"Science", score:85, maxScore:100},
+    {subject:"Art", score:70, maxScore:100}
+  ],
+  notifications:[
+    "Parent-teacher meeting on Friday.",
+    "New assignment uploaded.",
+    "Sports day scheduled."
+  ]
+};
+
+function loadDashboard(data) {
+  // Monthly Summary
+  window.addEventListener('DOMContentLoaded',()=>{
+  const avgEl = document.getElementById('avgAttendance');
+  const gradeEl = document.getElementById('avgGrade');
+  if (avgEl && gradeEl) {
+    avgEl.innerText ='${data.avgAttendance}% (${getLabel(data.avgAttendance)})';
+    gradeEl.innerText ='${data.avgGrade}% (${getLabel(data.avgGrade)})';
+  }
+});
+  console.log("Dashboard data:", data);
+
+  // Notifications
+  const notes = document.getElementById('notifications');
+  if (notes && Array.isArray(data.notifications)) {
+    notes.innerHTML = '';
+    data.notifications.forEach(n => {
+      const li = document.createElement('li');
+      li.textContent = n;
+      notes.appendChild(li);
+    });
+  }
+
+  // Recent Scores
+  const scoresTable = document.getElementById('recentScores');
+  if (scoresTable && Array.isArray(data.gradesPerSubject)) {
+    scoresTable.innerHTML = '';
+    data.gradesPerSubject.forEach(s => {
+      const row = document.createElement('tr');
+      row.innerHTML = `<td>${s.subject}</td>
+                       <td style="background:${getColor(s.score)};color:white;">${s.score} (${getLabel(s.score)})</td>
+                       <td>${s.maxScore}</td>`;
+      scoresTable.appendChild(row);
+    });
+  }
+
+  // Attendance Chart
+  if (data.attendanceHistory && data.attendanceHistory.length) {
+    new Chart(document.getElementById('attendanceChart'), {
+      type: 'line',
+      data: {
+        labels: ['Day1','Day2','Day3','Day4','Day5','Day6','Today'],
+        datasets: [{
+          label: 'Attendance %',
+          data: data.attendanceHistory,
+          fill: true,
+          backgroundColor: 'rgba(255,179,71,0.2)',
+          borderColor: 'rgba(255,179,71,1)',
+          tension: 0.3,
+          pointBackgroundColor: data.attendanceHistory.map(getColor),
+          pointRadius: 6
+        }]
+      },
+      options: { responsive: true, scales: { y: { min:0, max:100 } } }
+    });
+  }
+
+  // Grades Chart
+  if (data.gradesPerSubject && data.gradesPerSubject.length) {
+    new Chart(document.getElementById('gradesChart'), {
+      type: 'bar',
+      data: {
+        labels: data.gradesPerSubject.map(s => s.subject),
+        datasets: [{
+          label: 'Score',
+          data: data.gradesPerSubject.map(s => s.score),
+          backgroundColor: data.gradesPerSubject.map(s => getColor(s.score)),
+          borderColor: data.gradesPerSubject.map(s => getColor(s.score).replace('0.8','1')),
+          borderWidth: 1
+        }]
+      },
+      options: { responsive: true, scales: { y: { beginAtZero:true, max:100 } } }
+    });
+  }
+}
+
+window.onload = () => {
+  // Try fetching from backend
+  fetch('http://localhost:8000/api/dashboard')
+    .then(res => res.json())
+    .then(data => loadDashboard(data))
+    .catch(err => {
+      console.warn("Backend fetch failed, using demo data.", err);
+      loadDashboard(demoData); // fallback
+    });
+};
+</script>
+
+</body>
+</html>
